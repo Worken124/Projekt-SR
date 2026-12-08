@@ -22,12 +22,15 @@
 #include "fatfs.h"
 #include "lcd.h"
 #include "spi.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdio.h>
 #include "stm32l476g_discovery_glass_lcd.h"
+#include "peripherals.h"
 
 /* USER CODE END Includes */
 
@@ -59,6 +62,13 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+/* Przekierowanie printf() na USART2, zgodnie z sr_lab02.pdf (sekcja 6 / 8.5) */
+int _write(int file, char *ptr, int len)
+{
+  HAL_UART_Transmit(&huart2, (uint8_t *)ptr, len, 50);
+  return len;
+}
 
 /* USER CODE END 0 */
 
@@ -95,24 +105,82 @@ int main(void)
   MX_USART2_UART_Init();
   MX_SPI1_Init();
   MX_FATFS_Init();
+  MX_TIM6_Init();
   /* USER CODE BEGIN 2 */
   BSP_LCD_GLASS_Clear();
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_0);
-  HAL_Delay(1000);
+  HAL_Delay(200);
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_1);
-  HAL_Delay(1000);
+  HAL_Delay(200);
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_2);
-  HAL_Delay(1000);
+  HAL_Delay(200);
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_3);
-  HAL_Delay(1000);
+  HAL_Delay(200);
   BSP_LCD_GLASS_Clear();
-  HAL_Delay(2000);
+  HAL_Delay(200);
+
+  /* Montowanie karty SD. */
+  FRESULT fr = f_mount(&USERFatFS, USERPath, 1);
+  if (fr != FR_OK)
+  {
+    printf("SD: f_mount nie powiodlo sie, kod=%d\r\n", fr);
+  }
+  else
+  {
+    printf("SD: system plikow zamontowany poprawnie\r\n");
+  }
+
+  BSP_LCD_GLASS_DisplayBar(LCD_BAR_0);
+  printf("Gyro: %s\r\n", Gyro_Init() ? "OK" : "BLAD");
+
+  BSP_LCD_GLASS_DisplayBar(LCD_BAR_1);
+  printf("Accel: %s\r\n", Accel_Init() ? "OK" : "BLAD");
+
+  BSP_LCD_GLASS_DisplayBar(LCD_BAR_2);
+  printf("Mag: %s\r\n", Mag_Init() ? "OK" : "BLAD");
+
+  BSP_LCD_GLASS_DisplayBar(LCD_BAR_3);
+  printf("Probkowanie TIM6: %s\r\n", Sensors_Start() ? "OK" : "BLAD");
+
+  uint32_t demo_tick = HAL_GetTick();
+  BSP_LCD_GLASS_Clear();
+
+  uint8_t control = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    /* Tymczasowy test peryferiow: co 500 ms wypisz odczyty, na LCD kat Z z zyroskopu */
+    if (HAL_GetTick() - demo_tick >= 500)
+    {
+      float rate[3] = { 0 }, ang[3], acc[3] = { 0 }, mag[3] = { 0 };
+      int16_t traw[3];
+      float t_acc, t_mag;
+      demo_tick = HAL_GetTick();
+      Gyro_ReadRate(rate);
+      Gyro_GetAngle(ang);
+      Accel_Read(acc);
+      Mag_Read(mag);
+      Temps_ReadRaw(traw);
+      Temps_ReadC(&t_acc, &t_mag);
+      uint8_t joy = Joy_Read();
+      printf("G[dps] %6.1f %6.1f %6.1f | kat %6.1f %6.1f %6.1f | A[g] %6.3f %6.3f %6.3f"
+             " | M[G] %6.3f %6.3f %6.3f | T akc %.1fC mag %.1fC gyro(raw) %d | joy %c%c%c%c%c\r\n",
+             rate[0], rate[1], rate[2], ang[0], ang[1], ang[2],
+             acc[0], acc[1], acc[2], mag[0], mag[1], mag[2],
+             t_acc, t_mag, traw[0],
+             (joy & JOY_MASK_CENTER) ? 'C' : '-', (joy & JOY_MASK_LEFT) ? 'L' : '-',
+             (joy & JOY_MASK_RIGHT) ? 'R' : '-', (joy & JOY_MASK_UP) ? 'U' : '-',
+             (joy & JOY_MASK_DOWN) ? 'D' : '-');
+
+      if (joy & JOY_MASK_UP) control++;
+      if (joy & JOY_MASK_DOWN) control += 2;
+      control = control % 3;
+      Lcd_PrintFloat(ang[control], 2);
+    }
+    HAL_Delay(10);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -185,6 +253,13 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM6)
+  {
+    Sensors_Tick();
+  }
+}
 
 /* USER CODE END 4 */
 

@@ -36,6 +36,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include <string.h>
 #include "ff_gen_drv.h"
+#include "SDHandle.h"
 
 /* Private typedef -----------------------------------------------------------*/
 /* Private define ------------------------------------------------------------*/
@@ -82,7 +83,7 @@ DSTATUS USER_initialize (
 )
 {
   /* USER CODE BEGIN INIT */
-    Stat = STA_NOINIT;
+    Stat = SDHandle_Init() ? 0 : STA_NOINIT;
     return Stat;
   /* USER CODE END INIT */
 }
@@ -97,7 +98,7 @@ DSTATUS USER_status (
 )
 {
   /* USER CODE BEGIN STATUS */
-    Stat = STA_NOINIT;
+    Stat = SDHandle_IsReady() ? 0 : STA_NOINIT;
     return Stat;
   /* USER CODE END STATUS */
 }
@@ -118,7 +119,8 @@ DRESULT USER_read (
 )
 {
   /* USER CODE BEGIN READ */
-    return RES_OK;
+    if (Stat & STA_NOINIT) return RES_NOTRDY;
+    return SDHandle_ReadSectors(buff, sector, count) ? RES_OK : RES_ERROR;
   /* USER CODE END READ */
 }
 
@@ -139,8 +141,10 @@ DRESULT USER_write (
 )
 {
   /* USER CODE BEGIN WRITE */
-  /* USER CODE HERE */
-    return RES_OK;
+    /* Zapis nie jest potrzebny do montowania karty ani do odczytu skryptu
+       interpretera - nieobslugiwany (karta traktowana jako tylko do odczytu). */
+    (void)buff; (void)sector; (void)count;
+    return RES_WRPRT;
   /* USER CODE END WRITE */
 }
 #endif /* _USE_WRITE == 1 */
@@ -160,8 +164,21 @@ DRESULT USER_ioctl (
 )
 {
   /* USER CODE BEGIN IOCTL */
-    DRESULT res = RES_ERROR;
-    return res;
+    /* _MIN_SS == _MAX_SS == 512 w ffconf.h, wiec FatFs nigdy nie odpytuje
+       GET_SECTOR_SIZE/GET_BLOCK_SIZE przy montowaniu/odczycie - potrzebny
+       jest tylko CTRL_SYNC (wywolywane przy f_mount/f_close). */
+    (void)buff;
+
+    if (Stat & STA_NOINIT) return RES_NOTRDY;
+
+    switch (cmd)
+    {
+      case CTRL_SYNC:
+        return RES_OK;
+
+      default:
+        return RES_PARERR;
+    }
   /* USER CODE END IOCTL */
 }
 #endif /* _USE_IOCTL == 1 */

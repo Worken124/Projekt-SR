@@ -1,0 +1,7 @@
+# Katalogi budowania STM32CubeIDE (generowane automatycznie przy kompilacji)
+Debug/
+Release/
+
+# Pliki workspace/IDE specyficzne dla lokalnej maszyny
+.metadata/
+RemoteSystemsTempFiles/
