@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include "stm32l476g_discovery_glass_lcd.h"
 #include "peripherals.h"
+#include "SDHandle.h"
 
 /* USER CODE END Includes */
 
@@ -135,9 +136,9 @@ int main(void)
   else
   {
     printf("SD: system plikow zamontowany poprawnie\r\n");
+    printf("SD: liczba plikow=%d\r\n", SDHandle_FileCount());
   }
 
-  /* Odczyt zyroskopu wywolywany z przerwania TIM6 (co 10 ms), nie z petli glownej. */
   HAL_TIM_Base_Start_IT(&htim6);
   /* USER CODE END 2 */
 

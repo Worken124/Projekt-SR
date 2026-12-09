@@ -114,5 +114,5 @@ void Gyro_ReadAndDisplay(void)
 	gyro_angle_y += y * dt;
 	gyro_angle_z += z * dt;
 
-	printf("Gyro X=%.2f Y=%.2f Z=%.2f dps | Angle X=%.2f Y=%.2f Z=%.2f deg\r\n", x, y, z, gyro_angle_x, gyro_angle_y, gyro_angle_z);
+	//printf("Gyro X=%.2f Y=%.2f Z=%.2f dps | Angle X=%.2f Y=%.2f Z=%.2f deg\r\n", x, y, z, gyro_angle_x, gyro_angle_y, gyro_angle_z);
 }
