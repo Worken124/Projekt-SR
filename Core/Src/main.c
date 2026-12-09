@@ -19,6 +19,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dma.h"
 #include "fatfs.h"
 #include "lcd.h"
 #include "spi.h"
@@ -64,17 +65,59 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+#define UART_TX_BUF_SIZE 2048
+static uint8_t tx_buf[UART_TX_BUF_SIZE];
+static volatile uint16_t tx_head = 0;
+static volatile uint16_t tx_tail = 0;
+static volatile uint16_t tx_dma_len = 0;
+
+static void uart_tx_kick(void)
+{
+  if (tx_dma_len != 0 || tx_head == tx_tail) return;
+  uint16_t len = (tx_head > tx_tail) ? (tx_head - tx_tail) : (UART_TX_BUF_SIZE - tx_tail);
+  tx_dma_len = len;
+  if (HAL_UART_Transmit_DMA(&huart2, &tx_buf[tx_tail], len) != HAL_OK)
+    tx_dma_len = 0;
+}
+
 int _write(int file, char *ptr, int len)
 {
-  HAL_UART_Transmit(&huart2, (uint8_t *)ptr, len, 50);
+  uint32_t primask = __get_PRIMASK();
+  __disable_irq();
+  for (int i = 0; i < len; i++) {
+    uint16_t next = (tx_head + 1) & (UART_TX_BUF_SIZE - 1);
+    if (next == tx_tail) break;           /* bufor pelny, nie wczytuje więcej */
+    tx_buf[tx_head] = (uint8_t)ptr[i];
+    tx_head = next;
+  }
+  uart_tx_kick();
+  __set_PRIMASK(primask);
   return len;
 }
+
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == USART2) {
+    tx_tail = (tx_tail + tx_dma_len) & (UART_TX_BUF_SIZE - 1);
+    tx_dma_len = 0;
+    uart_tx_kick();
+  }
+}
+
+
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
   if (htim->Instance == TIM6)
   {
-    Gyro_ReadAndDisplay();
+    static uint32_t call_div = 0;
+
+    if (++call_div >= 50)
+    {
+      call_div = 0;
+      Accel_ReadAndDisplay();
+      Gyro_ReadAndDisplay();
+    }
   }
 }
 
@@ -119,7 +162,7 @@ void file_interface(void)
         printf("SD: zaznaczony plik %d: %s\r\n", selected_file_indx, name);
       }
     }
-    if (joy_down && !joy_down_prev && file_count > 0)
+    else if (joy_down && !joy_down_prev && file_count > 0)
     {
       selected_file_indx = (selected_file_indx + 1) % file_count;
       if (SDHandle_FileNameAt(selected_file_indx, name, sizeof(name)))
@@ -127,7 +170,7 @@ void file_interface(void)
         printf("SD: zaznaczony plik %d: %s\r\n", selected_file_indx, name);
       }
     }
-    if (joy_right && !joy_right_prev)
+    else if (joy_right && !joy_right_prev)
     {
       printf("wybrano %d\r\n", selected_file_indx);
       SDHandle_PrintFile(selected_file_indx);
@@ -171,6 +214,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_LCD_Init();
   MX_SPI2_Init();
   MX_USART2_UART_Init();
@@ -180,13 +224,16 @@ int main(void)
   /* USER CODE BEGIN 2 */
   BSP_LCD_GLASS_Clear();
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_0);
-  HAL_Delay(200);
+  HAL_Delay(1000);
+  Lcd_DisplayFloat(123.456f, 2);
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_1);
-  HAL_Delay(200);
+  HAL_Delay(1000);
+  Lcd_DisplayFloat(123.456f, 3);
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_2);
-  HAL_Delay(200);
+  HAL_Delay(1000);
+  Lcd_DisplayFloat(-123.456f, 1);
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_3);
-  HAL_Delay(200);
+  HAL_Delay(1000);
   BSP_LCD_GLASS_Clear();
   HAL_Delay(200);
 
