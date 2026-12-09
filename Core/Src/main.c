@@ -78,6 +78,68 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   }
 }
 
+void all_files(void)
+{
+  char name[32];
+  int count = SDHandle_FileCount();
+
+  printf("SD: liczba plikow=%d\r\n", count);
+  for (int i = 0; i < count; i++)
+  {
+    if (SDHandle_FileNameAt(i, name, sizeof(name)))
+    {
+      printf("SD: plik %d: %s\r\n", i, name);
+    }
+  }
+}
+
+void file_interface(void)
+{
+  char name[32];
+  int file_count = SDHandle_FileCount();
+  uint8_t selected_file_indx = 0;
+  int joy_up_prev = 0, joy_down_prev = 0, joy_right_prev = 0;
+
+  if (file_count > 0 && SDHandle_FileNameAt(selected_file_indx, name, sizeof(name)))
+  {
+    printf("SD: zaznaczony plik %d: %s\r\n", selected_file_indx, name);
+  }
+
+  while (1)
+  {
+    int joy_up = Joy_Up();
+    int joy_down = Joy_Down();
+    int joy_right = Joy_Right();
+
+    if (joy_up && !joy_up_prev && file_count > 0)
+    {
+      selected_file_indx = (selected_file_indx == 0) ? (file_count - 1) : (selected_file_indx - 1);
+      if (SDHandle_FileNameAt(selected_file_indx, name, sizeof(name)))
+      {
+        printf("SD: zaznaczony plik %d: %s\r\n", selected_file_indx, name);
+      }
+    }
+    if (joy_down && !joy_down_prev && file_count > 0)
+    {
+      selected_file_indx = (selected_file_indx + 1) % file_count;
+      if (SDHandle_FileNameAt(selected_file_indx, name, sizeof(name)))
+      {
+        printf("SD: zaznaczony plik %d: %s\r\n", selected_file_indx, name);
+      }
+    }
+    if (joy_right && !joy_right_prev)
+    {
+      printf("wybrano %d\r\n", selected_file_indx);
+    }
+
+    joy_up_prev = joy_up;
+    joy_down_prev = joy_down;
+    joy_right_prev = joy_right;
+
+    HAL_Delay(10);
+  }
+}
+
 /* USER CODE END 0 */
 
 /**
@@ -136,10 +198,11 @@ int main(void)
   else
   {
     printf("SD: system plikow zamontowany poprawnie\r\n");
-    printf("SD: liczba plikow=%d\r\n", SDHandle_FileCount());
+    all_files();
   }
 
   HAL_TIM_Base_Start_IT(&htim6);
+  file_interface();
   /* USER CODE END 2 */
 
   /* Infinite loop */

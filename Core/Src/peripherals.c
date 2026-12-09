@@ -116,3 +116,20 @@ void Gyro_ReadAndDisplay(void)
 
 	//printf("Gyro X=%.2f Y=%.2f Z=%.2f dps | Angle X=%.2f Y=%.2f Z=%.2f deg\r\n", x, y, z, gyro_angle_x, gyro_angle_y, gyro_angle_z);
 }
+
+/* ========================= Joystick ===================================== */
+
+int Joy_Up(void)
+{
+	return HAL_GPIO_ReadPin(JOY_UP_GPIO_Port, JOY_UP_Pin) == GPIO_PIN_SET;
+}
+
+int Joy_Down(void)
+{
+	return HAL_GPIO_ReadPin(JOY_DOWN_GPIO_Port, JOY_DOWN_Pin) == GPIO_PIN_SET;
+}
+
+int Joy_Right(void)
+{
+	return HAL_GPIO_ReadPin(JOY_RIGHT_GPIO_Port, JOY_RIGHT_Pin) == GPIO_PIN_SET;
+}

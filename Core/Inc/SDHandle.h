@@ -13,6 +13,7 @@ extern "C" {
 
 #include "main.h"
 #include <stdint.h>
+#include <stddef.h>
 
 /**
  * @brief Inicjalizuje karte SD (power-on, CMD0/CMD8/ACMD41/CMD58/CMD16).
@@ -36,6 +37,13 @@ int SDHandle_ReadSectors(uint8_t *buff, uint32_t sector, uint32_t count);
  * @brief Zlicza pliki (bez katalogow) w katalogu glownym karty.
  */
 int SDHandle_FileCount(void);
+
+/**
+ * @brief Zwraca (do 'out', max 'outlen' znakow) nazwe pliku o danym indeksie
+ *        (0..SDHandle_FileCount()-1) w katalogu glownym karty.
+ * @retval 1 = sukces, 0 = brak pliku o takim indeksie
+ */
+int SDHandle_FileNameAt(int index, char *out, size_t outlen);
 
 #ifdef __cplusplus
 }

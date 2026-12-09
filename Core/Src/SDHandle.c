@@ -14,6 +14,7 @@
 #include "ff.h"
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
 
 #define CMD0    0x40   /* GO_IDLE_STATE */
 #define CMD1    0x41   /* SEND_OP_COND (MMC) */
@@ -291,4 +292,35 @@ int SDHandle_FileCount()
 
   f_closedir(&dir);
   return count;
+}
+
+int SDHandle_FileNameAt(int index, char *out, size_t outlen)
+{
+  DIR dir;
+  FILINFO fno;
+  int i = 0;
+
+  if (f_opendir(&dir, "/") != FR_OK)
+  {
+    return 0;
+  }
+
+  while (f_readdir(&dir, &fno) == FR_OK && fno.fname[0])
+  {
+    if (fno.fattrib & AM_DIR)
+    {
+      continue;
+    }
+    if (i == index)
+    {
+      strncpy(out, fno.fname, outlen - 1);
+      out[outlen - 1] = 0;
+      f_closedir(&dir);
+      return 1;
+    }
+    i++;
+  }
+
+  f_closedir(&dir);
+  return 0;
 }

@@ -25,6 +25,17 @@ extern "C" {
  */
 void Gyro_ReadAndDisplay(void);
 
+/* ========================= Joystick ===================================== */
+
+/** @brief Zwraca 1, jesli joystick jest wychylony w gore. */
+int Joy_Up(void);
+
+/** @brief Zwraca 1, jesli joystick jest wychylony w dol. */
+int Joy_Down(void);
+
+/** @brief Zwraca 1, jesli joystick jest wychylony w prawo. */
+int Joy_Right(void);
+
 #ifdef __cplusplus
 }
 #endif
