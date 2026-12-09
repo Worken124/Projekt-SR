@@ -27,7 +27,6 @@
 
 
 static volatile bool sampling = false;   /* true = dane odswieza przerwanie TIM6 */
-static float s_rate[3];                  /* ostatnia predkosc katowa [dps] */
 static float s_acc[3];                   /* ostatnie przyspieszenie [g] */
 static float s_mag[3];                   /* ostatnie pole magnetyczne [gauss], co 100 ms */
 static int16_t s_temp_raw[3];            /* surowe temperatury: zyro, akcel, magn, co 1 s */
@@ -36,196 +35,6 @@ static uint32_t s_tick_count = 0;
 /* Blokada wspoldzielonych danych i SPI2 przed przerwaniem TIM6 */
 static void Sampling_Lock(void)   { if (sampling) HAL_NVIC_DisableIRQ(TIM6_DAC_IRQn); }
 static void Sampling_Unlock(void) { if (sampling) HAL_NVIC_EnableIRQ(TIM6_DAC_IRQn); }
-
-/* ===================== Zyroskop ========================== */
-
-#define L3GD20_REG_WHO_AM_I     0x0F
-#define L3GD20_REG_CTRL_REG1    0x20
-#define L3GD20_REG_CTRL_REG4    0x23
-#define L3GD20_REG_OUT_X_L      0x28
-
-#define L3GD20_WHO_AM_I_VALUE   0xD4
-#define L3GD20_H_WHO_AM_I_VALUE 0xD7
-
-#define L3GD20_READ_BIT         0x80
-#define L3GD20_AUTOINCR_BIT     0x40
-
-#define L3GD20_SENSITIVITY_250DPS 0.00875f   /* dps / LSB */
-#define GYRO_CALIB_SAMPLES        50         /* x 10 ms = 0,5 s */
-
-static bool gyro_initialized = false;
-static float gyro_bias[3] = { 0.0f, 0.0f, 0.0f };
-static float gyro_angle[3] = { 0.0f, 0.0f, 0.0f };
-static uint32_t gyro_last_tick = 0;
-
-static void L3GD20_CS(GPIO_PinState state)
-{
-  HAL_GPIO_WritePin(GYRO_CS_GPIO_Port, GYRO_CS_Pin, state);
-}
-
-static uint8_t L3GD20_ReadReg(uint8_t reg)
-{
-  uint8_t tx[2] = { (uint8_t)(reg | L3GD20_READ_BIT), 0xFF };
-  uint8_t rx[2] = { 0 };
-
-  L3GD20_CS(GPIO_PIN_RESET);
-  HAL_SPI_TransmitReceive(&hspi2, tx, rx, 2, HAL_MAX_DELAY);
-  L3GD20_CS(GPIO_PIN_SET);
-
-  return rx[1];
-}
-
-static void L3GD20_WriteReg(uint8_t reg, uint8_t value)
-{
-  uint8_t tx[2] = { (uint8_t)(reg & 0x7F), value };
-  uint8_t rx[2] = { 0 };
-
-  L3GD20_CS(GPIO_PIN_RESET);
-  HAL_SPI_TransmitReceive(&hspi2, tx, rx, 2, HAL_MAX_DELAY);
-  L3GD20_CS(GPIO_PIN_SET);
-}
-
-static int L3GD20_ReadXYZRaw(int16_t raw[3])
-{
-  uint8_t tx[7] = { 0 };
-  uint8_t rx[7] = { 0 };
-
-  tx[0] = L3GD20_REG_OUT_X_L | L3GD20_READ_BIT | L3GD20_AUTOINCR_BIT;
-
-  L3GD20_CS(GPIO_PIN_RESET);
-  HAL_StatusTypeDef st = HAL_SPI_TransmitReceive(&hspi2, tx, rx, 7, 10);
-  L3GD20_CS(GPIO_PIN_SET);
-
-  raw[0] = (int16_t)((rx[2] << 8) | rx[1]); /* X */
-  raw[1] = (int16_t)((rx[4] << 8) | rx[3]); /* Y */
-  raw[2] = (int16_t)((rx[6] << 8) | rx[5]); /* Z */
-
-  return (st == HAL_OK) ? 1 : 0;
-}
-
-int Gyro_Init(void)
-{
-  int ok = 1;
-  uint8_t who = L3GD20_ReadReg(L3GD20_REG_WHO_AM_I);
-
-  if (who != L3GD20_WHO_AM_I_VALUE && who != L3GD20_H_WHO_AM_I_VALUE)
-  {
-    printf("Gyro: nieoczekiwany WHO_AM_I=0x%02X (oczekiwano 0xD4/0xD7)\r\n", who);
-    ok = 0;
-  }
-
-  /* CTRL_REG1: ODR 95 Hz, PD = 1 (normal mode), osie X/Y/Z wlaczone */
-  L3GD20_WriteReg(L3GD20_REG_CTRL_REG1, 0x0F);
-  /* CTRL_REG4: zakres +-250 dps */
-  L3GD20_WriteReg(L3GD20_REG_CTRL_REG4, 0x00);
-
-  /* Kalibracja przesuniecia zera - plytka musi byc nieruchoma */
-  float sum[3] = { 0.0f, 0.0f, 0.0f };
-  int16_t raw[3];
-  HAL_Delay(20);
-  for (int i = 0; i < GYRO_CALIB_SAMPLES; i++)
-  {
-    L3GD20_ReadXYZRaw(raw);
-    for (int k = 0; k < 3; k++)
-    {
-      sum[k] += raw[k] * L3GD20_SENSITIVITY_250DPS;
-    }
-    HAL_Delay(10);
-  }
-  for (int k = 0; k < 3; k++)
-  {
-    gyro_bias[k] = sum[k] / GYRO_CALIB_SAMPLES;
-  }
-
-  gyro_initialized = true;
-  Gyro_ResetAngle();
-
-  return ok;
-}
-
-static int Gyro_ReadRateDirect(float dps[3])
-{
-  int16_t raw[3];
-
-  if (!L3GD20_ReadXYZRaw(raw))
-  {
-    return 0;
-  }
-  for (int k = 0; k < 3; k++)
-  {
-    dps[k] = raw[k] * L3GD20_SENSITIVITY_250DPS - gyro_bias[k];
-  }
-  return 1;
-}
-
-int Gyro_ReadRate(float dps[3])
-{
-  if (!sampling)
-  {
-    return Gyro_ReadRateDirect(dps);
-  }
-  Sampling_Lock();
-  for (int k = 0; k < 3; k++)
-  {
-    dps[k] = s_rate[k];
-  }
-  Sampling_Unlock();
-  return 1;
-}
-
-int Gyro_Update(void)
-{
-  float dps[3];
-
-  if (sampling)
-  {
-    return 1;   /* kat liczy przerwanie TIM6 */
-  }
-  if (!gyro_initialized)
-  {
-    Gyro_Init();
-  }
-  if (!Gyro_ReadRateDirect(dps))
-  {
-    return 0;
-  }
-
-  uint32_t now_tick = HAL_GetTick();
-  float dt = (now_tick - gyro_last_tick) / 1000.0f;
-  gyro_last_tick = now_tick;
-
-  for (int k = 0; k < 3; k++)
-  {
-    gyro_angle[k] += dps[k] * dt;
-  }
-  return 1;
-}
-
-void Gyro_GetAngle(float deg[3])
-{
-  Sampling_Lock();
-  for (int k = 0; k < 3; k++)
-  {
-    deg[k] = gyro_angle[k];
-  }
-  Sampling_Unlock();
-}
-
-void Gyro_ResetAngle(void)
-{
-  Sampling_Lock();
-  for (int k = 0; k < 3; k++)
-  {
-    gyro_angle[k] = 0.0f;
-  }
-  gyro_last_tick = HAL_GetTick();
-  Sampling_Unlock();
-}
-
-void Gyro_ReadAndDisplay(void)
-{
-  Gyro_Update();
-}
 
 /* ============== Akcelerometr LSM303C (SPI2 3-wire) ======================= */
 
@@ -256,8 +65,6 @@ void Gyro_ReadAndDisplay(void)
 #define LSM303C_REG_TEMP_L_M     0x2E
 #define LSM303C_WHO_AM_I_M_VALUE 0x3D
 #define LSM303C_MAG_SENSITIVITY  0.00058f    /* gauss / LSB przy +-16 gauss */
-
-#define L3GD20_REG_OUT_TEMP      0x26
 
 #define SPI_BIDI_MASK (SPI_CR1_RXONLY | SPI_CR1_BIDIMODE | SPI_CR1_BIDIOE)
 
@@ -496,7 +303,7 @@ int Mag_Read(float gauss[3])
 
 static void Temps_ReadRawDirect(int16_t raw[3])
 {
-  raw[0] = (int8_t)L3GD20_ReadReg(L3GD20_REG_OUT_TEMP);
+  raw[0] = 0; /* zyroskop wyciety, patrz SR/backup */
   uint8_t lo = LSM303C_ReadReg(LSM303C_REG_TEMP_L_A);
   uint8_t hi = LSM303C_ReadReg((uint8_t)(LSM303C_REG_TEMP_L_A + 1));
   raw[1] = (int16_t)((hi << 8) | lo);
@@ -551,10 +358,6 @@ int Sensors_Start(void)
   {
     return 1;
   }
-  if (!gyro_initialized)
-  {
-    Gyro_Init();
-  }
   if (!accel_initialized)
   {
     Accel_Init();
@@ -565,7 +368,6 @@ int Sensors_Start(void)
   }
   s_tick_count = 0;
   Temps_ReadRawDirect(s_temp_raw);
-  Gyro_ResetAngle();
   sampling = true;
   if (HAL_TIM_Base_Start_IT(&htim6) != HAL_OK)
   {
@@ -583,20 +385,9 @@ void Sensors_Stop(void)
 
 void Sensors_Tick(void)
 {
-  float rate[3];
-
   if (!sampling)
   {
     return;
-  }
-
-  if (Gyro_ReadRateDirect(rate))
-  {
-    for (int k = 0; k < 3; k++)
-    {
-      s_rate[k] = rate[k];
-      gyro_angle[k] += rate[k] * SAMPLE_DT;
-    }
   }
 
   if (accel_initialized)

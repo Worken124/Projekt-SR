@@ -131,7 +131,7 @@ int main(void)
   }
 
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_0);
-  printf("Gyro: %s\r\n", Gyro_Init() ? "OK" : "BLAD");
+  // printf("Gyro: %s\r\n", Gyro_Init() ? "OK" : "BLAD"); /* zyroskop wyciety, patrz SR/backup */
 
   BSP_LCD_GLASS_DisplayBar(LCD_BAR_1);
   printf("Accel: %s\r\n", Accel_Init() ? "OK" : "BLAD");
@@ -155,12 +155,12 @@ int main(void)
     /* Tymczasowy test peryferiow: co 500 ms wypisz odczyty, na LCD kat Z z zyroskopu */
     if (HAL_GetTick() - demo_tick >= 500)
     {
-      float rate[3] = { 0 }, ang[3], acc[3] = { 0 }, mag[3] = { 0 };
+      float rate[3] = { 0 }, ang[3] = { 0 }, acc[3] = { 0 }, mag[3] = { 0 };
       int16_t traw[3];
       float t_acc, t_mag;
       demo_tick = HAL_GetTick();
-      Gyro_ReadRate(rate);
-      Gyro_GetAngle(ang);
+      // Gyro_ReadRate(rate); /* zyroskop wyciety, patrz SR/backup */
+      // Gyro_GetAngle(ang); /* zyroskop wyciety, patrz SR/backup */
       Accel_Read(acc);
       Mag_Read(mag);
       Temps_ReadRaw(traw);

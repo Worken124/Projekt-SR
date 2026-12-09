@@ -16,36 +16,6 @@ extern "C" {
 #include "main.h"
 #include <stdint.h>
 
-/* ===================== Zyroskop (L3GD20, SPI2, 4-wire) =================== */
-
-/**
- * @brief Inicjalizuje L3GD20 (95 Hz, +-250 dps), kalibruje przesuniecie zera
- *        (plytka musi lezec nieruchomo ok. 0,5 s) i zeruje kat.
- * @retval 1 = sukces (WHO_AM_I poprawne), 0 = blad
- */
-int Gyro_Init(void);
-
-/** @brief Odczytuje predkosc katowa X/Y/Z w dps (po odjeciu przesuniecia zera). */
-int Gyro_ReadRate(float dps[3]);
-
-/**
- * @brief Odczytuje predkosc i calkuje kat (kat += predkosc * dt).
- *        Wywolywac regularnie, np. co 10 ms w petli glownej.
- */
-int Gyro_Update(void);
-
-/** @brief Zwraca skumulowany kat X/Y/Z w stopniach (od ostatniego resetu). */
-void Gyro_GetAngle(float deg[3]);
-
-/** @brief Zeruje skumulowany kat. */
-void Gyro_ResetAngle(void);
-
-/**
- * @brief Zachowane dla zgodnosci: inicjalizuje przy pierwszym wywolaniu,
- *        potem odpowiada Gyro_Update(). Niczego nie wypisuje.
- */
-void Gyro_ReadAndDisplay(void);
-
 /* ============== Akcelerometr (LSM303C, SPI2 w trybie 3-wire) ============= */
 
 /**

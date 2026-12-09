@@ -36,7 +36,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include <string.h>
 #include "ff_gen_drv.h"
-#include "SDHandle.h"
+// #include "SDHandle.h" /* wyciete, patrz SR/backup */
 
 /* Private typedef -----------------------------------------------------------*/
 /* Private define ------------------------------------------------------------*/
@@ -83,7 +83,8 @@ DSTATUS USER_initialize (
 )
 {
   /* USER CODE BEGIN INIT */
-    Stat = SDHandle_Init() ? 0 : STA_NOINIT;
+    // Stat = SDHandle_Init() ? 0 : STA_NOINIT; /* wyciete, patrz SR/backup */
+    Stat = STA_NOINIT;
     return Stat;
   /* USER CODE END INIT */
 }
@@ -98,7 +99,8 @@ DSTATUS USER_status (
 )
 {
   /* USER CODE BEGIN STATUS */
-    Stat = SDHandle_IsReady() ? 0 : STA_NOINIT;
+    // Stat = SDHandle_IsReady() ? 0 : STA_NOINIT; /* wyciete, patrz SR/backup */
+    Stat = STA_NOINIT;
     return Stat;
   /* USER CODE END STATUS */
 }
@@ -120,7 +122,8 @@ DRESULT USER_read (
 {
   /* USER CODE BEGIN READ */
     if (Stat & STA_NOINIT) return RES_NOTRDY;
-    return SDHandle_ReadSectors(buff, sector, count) ? RES_OK : RES_ERROR;
+    // return SDHandle_ReadSectors(buff, sector, count) ? RES_OK : RES_ERROR; /* wyciete, patrz SR/backup */
+    return RES_NOTRDY;
   /* USER CODE END READ */
 }
 
