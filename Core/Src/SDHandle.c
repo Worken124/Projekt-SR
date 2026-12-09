@@ -324,3 +324,29 @@ int SDHandle_FileNameAt(int index, char *out, size_t outlen)
   f_closedir(&dir);
   return 0;
 }
+
+void SDHandle_PrintFile(int index)
+{
+  char name[32];
+  char line[64];
+  FIL fil;
+
+  if (!SDHandle_FileNameAt(index, name, sizeof(name)))
+  {
+	printf("Nie znaleziono pliku\n");
+    return;
+  }
+
+  if (f_open(&fil, name, FA_READ) != FR_OK)
+  {
+	printf("Błąd z otwierania pliku %s\n", name);
+    return;
+  }
+
+  while (f_gets(line, sizeof(line), &fil))
+  {
+    printf("%s\r", line);
+  }
+
+  f_close(&fil);
+}

@@ -45,6 +45,12 @@ int SDHandle_FileCount(void);
  */
 int SDHandle_FileNameAt(int index, char *out, size_t outlen);
 
+/**
+ * @brief Wypisuje zawartosc pliku o danym indeksie, linijka po linijce,
+ *        na USART2 (printf).
+ */
+void SDHandle_PrintFile(int index);
+
 #ifdef __cplusplus
 }
 #endif

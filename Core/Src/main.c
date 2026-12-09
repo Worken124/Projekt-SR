@@ -130,6 +130,7 @@ void file_interface(void)
     if (joy_right && !joy_right_prev)
     {
       printf("wybrano %d\r\n", selected_file_indx);
+      SDHandle_PrintFile(selected_file_indx);
     }
 
     joy_up_prev = joy_up;
