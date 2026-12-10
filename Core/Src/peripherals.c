@@ -115,7 +115,7 @@ void Gyro_ReadAndDisplay(void)
 	gyro_angle_y += y * dt;
 	gyro_angle_z += z * dt;
 
-	printf("Gyro X=%.2f Y=%.2f Z=%.2f dps | Angle X=%.2f Y=%.2f Z=%.2f deg\r\n", x, y, z, gyro_angle_x, gyro_angle_y, gyro_angle_z);
+	//printf("Gyro X=%.2f Y=%.2f Z=%.2f dps | Angle X=%.2f Y=%.2f Z=%.2f deg\r\n", x, y, z, gyro_angle_x, gyro_angle_y, gyro_angle_z);
 }
 
 /* ===================== Akcelerometr ========================== */
@@ -233,7 +233,7 @@ void Accel_ReadAndDisplay(void)
 	accel_y = raw[1] * LSM303C_A_SENSITIVITY_2G;
 	accel_z = raw[2] * LSM303C_A_SENSITIVITY_2G;
 
-	printf("Accel X=%.3f Y=%.3f Z=%.3f g\r\n", accel_x, accel_y, accel_z);
+	//printf("Accel X=%.3f Y=%.3f Z=%.3f g\r\n", accel_x, accel_y, accel_z);
 }
 
 /* ========================= Wyswietlacz LCD ============================== */

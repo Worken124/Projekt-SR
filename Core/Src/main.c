@@ -33,7 +33,6 @@
 #include "stm32l476g_discovery_glass_lcd.h"
 #include "peripherals.h"
 #include "SDHandle.h"
-#include "parser.h"
 
 /* USER CODE END Includes */
 
@@ -250,7 +249,6 @@ int main(void)
     all_files();
   }
 
-  Parser_SelfTest();
   HAL_TIM_Base_Start_IT(&htim6);
   file_interface();
   /* USER CODE END 2 */

@@ -172,74 +172,8 @@ int Parser_Run(const char *sciezka)
   printFile();
   printf("\r\nWynik dzialania:\r\n\r\n");
 
-  /* TODO: reszta parsera (na pozniej):
-   *   memControler.MemoryStart = NULL;
-   *   currentCodeLvl = 0;
-   *   parseCodeRegion(0, 0);
-   */
+  /* TODO */
 
   Parser_Free();
   return 1;
 }
-
-/* ===== TEST (do usuniecia razem z #define PARSER_SELFTEST w parser.h) ===== */
-#ifdef PARSER_SELFTEST
-
-static int selftest_bledy;
-
-static void selftest_check(int warunek, const char *opis)
-{
-  printf("PARSER_SELFTEST: %s %s\r\n", warunek ? "OK  " : "BLAD", opis);
-  if (!warunek)
-  {
-    selftest_bledy++;
-  }
-}
-
-void Parser_SelfTest(void)
-{
-  /* Program z koncowkami LF i CRLF, pusta linia w srodku, wciecia
-   * i '\n' na koncu pliku (na PC dawalo to jedna linie za duzo). */
-  static const char program[] =
-      "x = 5\r\n"
-      "if (x == 5)\n"
-      "\tprint x\r\n"
-      "\n"
-      "end\n";
-  static const char *oczekiwane[] = { "x = 5", "if (x == 5)", "\tprint x", "", "end" };
-  const int n = sizeof(oczekiwane) / sizeof(oczekiwane[0]);
-
-  selftest_bledy = 0;
-  printf("\r\nPARSER_SELFTEST: start\r\n");
-
-  /* 1. Tekst wpisany w kod. */
-  selftest_check(Parser_LoadText(program, sizeof(program) - 1), "Parser_LoadText zwraca 1");
-  selftest_check(fileLength == n, "fileLength == 5");
-  for (int i = 0; i < n && i < fileLength; i++)
-  {
-    char opis[48];
-    snprintf(opis, sizeof(opis), "plik[%d] == \"%s\"", i, oczekiwane[i]);
-    selftest_check(strcmp(plik[i], oczekiwane[i]) == 0, opis);
-  }
-  printf("PARSER_SELFTEST: printFile:\r\n");
-  printFile();
-
-  /* 2. Ostatnia linia bez '\n'. */
-  Parser_LoadText("a\nb", 3);
-  selftest_check(fileLength == 2 && strcmp(plik[1], "b") == 0, "ostatnia linia bez \\n");
-
-  /* 3. Pusty tekst. */
-  selftest_check(Parser_LoadText("", 0) && fileLength == 0, "pusty tekst -> 0 linii");
-
-  /* 4. Zwolnienie pamieci. */
-  Parser_Free();
-  selftest_check(plik == NULL && fileLength == 0, "Parser_Free zeruje plik i fileLength");
-
-  /* 5. Brak pliku / brak karty: blad zamiast zawieszenia. */
-  selftest_check(Parser_Run("brak.txt") == 0 && fileLength == 0, "Parser_Run bez pliku zwraca 0");
-
-  printf("PARSER_SELFTEST: koniec, bledow: %d -> %s\r\n\r\n",
-         selftest_bledy, selftest_bledy ? "BLAD" : "OK");
-}
-
-#endif /* PARSER_SELFTEST */

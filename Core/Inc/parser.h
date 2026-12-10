@@ -16,13 +16,6 @@
 extern "C" {
 #endif
 
-/* ===== TEST (do usuniecia) ================================================
- * Odkomentowane: Parser_SelfTest() w main.c uruchamia test na tekscie
- * wpisanym w kod (bez karty SD) i wypisuje wynik na USART2.
- * Zakomentowane: Parser_SelfTest() jest pusta i nic nie robi.
- * ========================================================================== */
-#define PARSER_SELFTEST
-
 /* Program wczytany do RAM: plik[0..fileLength-1], kazda linia zakonczona '\0'. */
 extern char **plik;
 extern int fileLength;
@@ -57,12 +50,6 @@ void printFile(void);
  * @retval 1 = sukces, 0 = blad wczytania.
  */
 int Parser_Run(const char *sciezka);
-
-#ifdef PARSER_SELFTEST
-void Parser_SelfTest(void);
-#else
-static inline void Parser_SelfTest(void) {}
-#endif
 
 #ifdef __cplusplus
 }
