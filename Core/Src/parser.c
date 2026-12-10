@@ -41,7 +41,6 @@ static int splitLines(int dlugosc)
 {
   int lines = 0;
 
-  /* Liczenie linii (w RAM, bez ponownego czytania karty). */
   for (int k = 0; k < dlugosc; k++)
   {
     if (bufor[k] == '\n')

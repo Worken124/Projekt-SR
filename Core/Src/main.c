@@ -33,6 +33,7 @@
 #include "stm32l476g_discovery_glass_lcd.h"
 #include "peripherals.h"
 #include "SDHandle.h"
+#include "parser.h"
 
 /* USER CODE END Includes */
 
@@ -173,7 +174,18 @@ void file_interface(void)
     else if (joy_right && !joy_right_prev)
     {
       printf("wybrano %d\r\n", selected_file_indx);
-      SDHandle_PrintFile(selected_file_indx);
+      //SDHandle_PrintFile(selected_file_indx);
+
+      char name[32];
+      FIL fil;
+
+      if (!SDHandle_FileNameAt(selected_file_indx, name, sizeof(name)))
+      {
+    	printf("Nie znaleziono pliku\n");
+      }
+      Parser_Run(name);
+
+
     }
 
     joy_up_prev = joy_up;
